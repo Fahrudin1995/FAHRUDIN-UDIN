@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Login dengan Captcha</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body {
+            background: #f0f0f0;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+        
+        .login-container,
+        .main-container {
+            width: 350px;
+            background: #fff;
+            padding: 28px 24px;
+            margin: 80px auto;
+            border-radius: 10px;
+            box-shadow: 0 0 16px 2px rgba(0, 0, 0, 0.14);
+        }
+        
+        h2 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #183153;
+        }
+        
+        .input-group {
+            margin-bottom: 15px;
+        }
+        
+        .input-group label {
+            display: block;
+            margin-bottom: 6px;
+            color: #222;
+        }
+        
+        .input-group input[type="text"],
+        .input-group input[type="password"] {
+            width: 100%;
+            padding: 9px 10px;
+            border: 1px solid #b1bacb;
+            border-radius: 5px;
+            outline: none;
+            font-size: 15px;
+        }
+        
+        .captcha-group {
+            display: flex;
+            align-items: center;
+        }
+        
+        .captcha-box {
+            display: inline-block;
+            margin-right: 8px;
+            font-size: 20px;
+            letter-spacing: 4px;
+            background: #e5eafd;
+            padding: 5px 18px;
+            border-radius: 5px;
+            font-family: "Courier New", Courier, monospace;
+            font-weight: 600;
+            color: #4657be;
+            user-select: none;
+        }
+        
+        #refresh-captcha {
+            margin-left: 6px;
+            background: #f3f3f3;
+            border: none;
+            border-radius: 4px;
+            padding: 4px 9px;
+            font-size: 18px;
+            cursor: pointer;
+            color: #666;
+            transition: background 0.15s;
+        }
+        
+        #refresh-captcha:hover {
+            background: #bbd2ff;
+            color: #223fff;
+        }
+        
+        button[type="submit"],
+        .main-container button,
+        .main-container input[type="button"],
+        .main-container input[type="submit"] {
+            padding: 8px 18px;
+            background: #4463cf;
+            border: none;
+            border-radius: 5px;
+            color: white;
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: .5px;
+            cursor: pointer;
+            margin-bottom: 8px;
+            transition: background 0.17s;
+        }
+        
+        button[type="submit"]:hover,
+        .main-container button:hover,
+        .main-container input[type="button"]:hover,
+        .main-container input[type="submit"]:hover {
+            background: #2049c1;
+        }
+        
+        #error-msg {
+            color: #e04747;
+            text-align: center;
+            margin-top: 12px;
+            min-height: 21px;
+            font-size: 14px;
+        }
+        
+        .main-container {
+            display: none;
+            width: 90vw;
+            max-width: 900px;
+            padding: 28px 18px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 18px 0 10px 0;
+        }
+        
+        th,
+        td {
+            border: 1px solid #a4a4bc;
+            padding: 8px 12px;
+            text-align: left;
+        }
+        
+        th {
+            background: #edf1fc;
+        }
+        
+        tr:nth-child(even) {
+            background: #f5f8ff;
+        }
+        
+        .action-btns button {
+            margin-right: 5px;
+        }
+        
+        .toolbar {
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        @media (max-width: 600px) {
+            .main-container {
+                width: 99vw;
+                max-width: 100vw;
+                min-width: 0;
+                font-size: 13px;
+            }
+            table th,
+            table td {
+                font-size: 13px;
+                padding: 6px 5px;
+            }
+        }
+        
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="login-container" id="login-section">
+        <form id="login-form" autocomplete="off">
+            <h2>Login</h2>
+            <div class="input-group">
+                <label for="username">Username:</label>
+                <input type="text" id="username" required autocomplete="off">
+            </div>
+            <div class="input-group">
+                <label for="password">Password:</label>
+                <input type="password" id="password" required autocomplete="off">
+            </div>
+            <div class="input-group captcha-group">
+                <label>Captcha:</label>
+                <span id="captcha" class="captcha-box"></span>
+                <button type="button" id="refresh-captcha" title="Refresh Captcha">&#x21bb;</button>
+            </div>
+            <div class="input-group">
+                <input type="text" id="captcha-input" placeholder="Masukkan captcha" required autocomplete="off">
+            </div>
+            <button type="submit">Login</button>
+            <div id="error-msg"></div>
+        </form>
+    </div>
+    <!-- DATA GURU PAGE -->
+    <div class="main-container" id="main-section">
+        <div class="toolbar">
+            <h2 style="margin:0;font-size:1.15em;">Data Guru Lolos PPPK</h2>
+            <button id="logoutBtn" style="background:#e95454;">Logout</button>
+        </div>
+        <div>
+            <input type="button" value="Tambah" id="tambahBtn">
+            <input type="button" value="Save" id="saveBtn" disabled>
+            <input type="button" value="Edit" id="editBtn" disabled>
+        </div>
+        <form id="guruForm" class="hidden" style="margin:12px 0;">
+            <div class="input-group">
+                <label for="nama">Nama Guru</label>
+                <input type="text" id="nama" required>
+            </div>
+            <div class="input-group">
+                <label for="nip">NIP</label>
+                <input type="text" id="nip" required>
+            </div>
+            <div class="input-group">
+                <label for="mapel">Mapel</label>
+                <input type="text" id="mapel" required>
+            </div>
+        </form>
+        <table id="guruTable">
+            <thead>
+                <tr>
+                    <th>No</th>
+                    <th>Nama Guru</th>
+                    <th>NIP</th>
+                    <th>Mapel</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Data dinamis -->
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        // LOGIN & CAPTCHA
+        function generateCaptcha(length = 6) {
+            const chars = "ABCDEFGHJKMNPQRSTWXYZ23456789";
+            let captcha = "";
+            for (let i = 0; i < length; i++) {
+                captcha += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return captcha;
+        }
+
+        function renderCaptcha() {
+            captchaCode = generateCaptcha();
+            document.getElementById("captcha").textContent = captchaCode;
+        }
+        let captchaCode = "";
+        document.addEventListener("DOMContentLoaded", function() {
+            renderCaptcha();
+            document.getElementById("refresh-captcha").addEventListener("click", function() {
+                renderCaptcha();
+                document.getElementById("captcha-input").value = "";
+                document.getElementById("error-msg").textContent = "";
+            });
+            document.getElementById("login-form").addEventListener("submit", function(e) {
+                e.preventDefault();
+                const captchaInput = document.getElementById("captcha-input").value.trim();
+                const errorMsg = document.getElementById("error-msg");
+                if (captchaInput.toUpperCase() !== captchaCode) {
+                    errorMsg.textContent = "Captcha tidak sesuai!";
+                    renderCaptcha();
+                    document.getElementById("captcha-input").value = "";
+                    return;
+                }
+                //--- Show data section & hide login
+                errorMsg.textContent = "";
+                document.getElementById("login-section").style.display = "none";
+                document.getElementById("main-section").style.display = "block";
+                renderTable();
+            });
+        });
+
+        // ---- DATA GURU PPPK ----
+        let dataGuru = [{
+            nama: "Agus Susilo",
+            nip: "197802032022081001",
+            mapel: "Matematika"
+        }, {
+            nama: "Siti Aminah",
+            nip: "198204102019022002",
+            mapel: "Bahasa Indonesia"
+        }, {
+            nama: "Dewi Setiani",
+            nip: "197903202019032003",
+            mapel: "Biologi"
+        }, ];
+        let selectedIdx = null; // Index row ketika edit
+        let mode = ""; // "add" or "edit"
+
+        function renderTable() {
+            const tbody = document.querySelector('#guruTable tbody');
+            tbody.innerHTML = '';
+            dataGuru.forEach((guru, idx) => {
+                let tr = document.createElement('tr');
+                tr.innerHTML = `
+                  <td>${idx+1}</td>
+                  <td>${guru.nama}</td>
+                  <td>${guru.nip}</td>
+                  <td>${guru.mapel}</td>
+                  <td class="action-btns">
+                    <button onclick="editRow(${idx})" type="button">Edit</button>
+                  </td>
+                `;
+                tbody.appendChild(tr);
+            });
+            document.getElementById('editBtn').disabled = true;
+            document.getElementById('saveBtn').disabled = true;
+            document.getElementById('guruForm').classList.add('hidden');
+        }
+        // Untuk akses editRow di html
+        window.editRow = function(idx) {
+                mode = "edit";
+                selectedIdx = idx;
+                const guru = dataGuru[idx];
+                document.getElementById('guruForm').classList.remove('hidden');
+                document.getElementById('nama').value = guru.nama;
+                document.getElementById('nip').value = guru.nip;
+                document.getElementById('mapel').value = guru.mapel;
+                document.getElementById('saveBtn').disabled = false;
+                document.getElementById('editBtn').disabled = false;
+            }
+            // Tombol tambah
+        document.getElementById('tambahBtn').onclick = function() {
+            mode = "add";
+            selectedIdx = null;
+            document.getElementById('guruForm').classList.remove('hidden');
+            document.getElementById('guruForm').reset();
+            document.getElementById('saveBtn').disabled = false;
+            document.getElementById('editBtn').disabled = true;
+        };
+        // Tombol save
+        document.getElementById('saveBtn').onclick = function() {
+            const nama = document.getElementById('nama').value.trim();
+            const nip = document.getElementById('nip').value.trim();
+            const mapel = document.getElementById('mapel').value.trim();
+            if (!nama || !nip || !mapel) {
+                alert("Semua isi form wajib diisi!");
+                return;
+            }
+            if (mode === "add") {
+                dataGuru.push({
+                    nama,
+                    nip,
+                    mapel
+                });
+            } else if (mode === "edit" && selectedIdx !== null) {
+                dataGuru[selectedIdx] = {
+                    nama,
+                    nip,
+                    mapel
+                };
+            }
+            renderTable();
+            document.getElementById('guruForm').reset();
+            document.getElementById('guruForm').classList.add('hidden');
+            document.getElementById('saveBtn').disabled = true;
+            document.getElementById('editBtn').disabled = true;
+        };
+        // Tombol edit form (muncul jika klik edit di tabel)
+        document.getElementById('editBtn').onclick = function() {
+            if (selectedIdx !== null) {
+                const guru = dataGuru[selectedIdx];
+                document.getElementById('guruForm').classList.remove('hidden');
+                document.getElementById('nama').value = guru.nama;
+                document.getElementById('nip').value = guru.nip;
+                document.getElementById('mapel').value = guru.mapel;
+            }
+        };
+        // Tombol logout
+        document.getElementById('logoutBtn').onclick = function() {
+            document.getElementById('main-section').style.display = "none";
+            document.getElementById('login-section').style.display = "block";
+            renderCaptcha();
+            document.getElementById('login-form').reset();
+        };
+    </script>
+</body>
+
+</html>
